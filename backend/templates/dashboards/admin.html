@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  {% with kpi_id="kpiChemicals", kpi_label="Chemicals Tracked", kpi_icon="fa-vial", kpi_color="blue" %}{% include "partials/kpi_card.html" %}{% endwith %}
+  {% with kpi_id="kpiBatches", kpi_label="Total Batches", kpi_icon="fa-boxes-stacked", kpi_color="green" %}{% include "partials/kpi_card.html" %}{% endwith %}
+  {% with kpi_id="kpiActiveShipments", kpi_label="Active Shipments", kpi_icon="fa-truck-fast", kpi_color="orange" %}{% include "partials/kpi_card.html" %}{% endwith %}
+  {% with kpi_id="kpiCriticalAlerts", kpi_label="Critical Alerts", kpi_icon="fa-triangle-exclamation", kpi_color="red" %}{% include "partials/kpi_card.html" %}{% endwith %}
+</div>
+<div class="row g-3 mb-3">
+  {% with kpi_id="kpiWarehouses", kpi_label="Warehouses", kpi_icon="fa-warehouse", kpi_color="purple" %}{% include "partials/kpi_card.html" %}{% endwith %}
+  {% with kpi_id="kpiPendingCustoms", kpi_label="Pending Customs", kpi_icon="fa-clipboard-check", kpi_color="teal" %}{% include "partials/kpi_card.html" %}{% endwith %}
+  {% with kpi_id="kpiPendingExports", kpi_label="Pending Exports", kpi_icon="fa-ship", kpi_color="blue" %}{% include "partials/kpi_card.html" %}{% endwith %}
+  {% with kpi_id="kpiUnresolvedAlerts", kpi_label="Open Alerts", kpi_icon="fa-bell", kpi_color="orange" %}{% include "partials/kpi_card.html" %}{% endwith %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card chart-card h-100">
+      <div class="card-body">
+        <h6 class="card-title">Batch Status Breakdown</h6>
+        <canvas id="batchStatusChart" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card chart-card h-100">
+      <div class="card-body">
+        <h6 class="card-title">Shipment Status</h6>
+        <canvas id="shipmentStatusChart" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card chart-card h-100">
+      <div class="card-body">
+        <h6 class="card-title">Risk / Alert Trend</h6>
+        <canvas id="alertTrendChart" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-12">
+    <div class="card table-card">
+      <div class="card-body">
+        <h6 class="card-title"><i class="fa-solid fa-list-check"></i> Recent Audit Activity</h6>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle" id="auditTable">
+            <thead><tr><th>Time</th><th>User</th><th>Action</th><th>Entity</th></tr></thead>
+            <tbody><tr><td colspan="4" class="text-secondary">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <a class="btn btn-sm btn-outline-primary" href="/api/reports/export/excel/audit" target="_blank">
+          <i class="fa-solid fa-file-excel"></i> Export Excel
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+(async () => {
+  try {
+    const logs = await API.json("/reports/audit-logs");
+    const tbody = document.querySelector("#auditTable tbody");
+    tbody.innerHTML = logs.slice(0, 15).map(l => `
+      <tr>
+        <td>${new Date(l.created_at).toLocaleString()}</td>
+        <td>${l.user}</td>
+        <td><span class="badge text-bg-secondary">${l.action}</span></td>
+        <td>${l.entity_type || ""} ${l.entity_id ?? ""}</td>
+      </tr>`).join("");
+  } catch (e) {
+    document.querySelector("#auditTable tbody").innerHTML =
+      `<tr><td colspan="4" class="text-danger">Failed to load: ${e.message}</td></tr>`;
+  }
+})();
+</script>
+{% endblock %}

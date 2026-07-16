@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Transport Dashboard{% endblock %}
+{% block page_title %}Transport Dashboard{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  {% with kpi_id="kpiActiveShipments", kpi_label="Active Shipments", kpi_icon="fa-truck-fast", kpi_color="blue" %}{% include "partials/kpi_card.html" %}{% endwith %}
+  {% with kpi_id="kpiUnresolvedAlerts", kpi_label="Open Alerts", kpi_icon="fa-bell", kpi_color="orange" %}{% include "partials/kpi_card.html" %}{% endwith %}
+  {% with kpi_id="kpiCriticalAlerts", kpi_label="Critical Alerts", kpi_icon="fa-triangle-exclamation", kpi_color="red" %}{% include "partials/kpi_card.html" %}{% endwith %}
+  {% with kpi_id="kpiBatches", kpi_label="Total Batches", kpi_icon="fa-boxes-stacked", kpi_color="green" %}{% include "partials/kpi_card.html" %}{% endwith %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card chart-card h-100">
+      <div class="card-body">
+        <h6 class="card-title">Shipment Status</h6>
+        <canvas id="shipmentStatusChart" height="240"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card table-card h-100">
+      <div class="card-body">
+        <h6 class="card-title"><i class="fa-solid fa-location-dot"></i> Log GPS Ping</h6>
+        <form id="gpsForm" class="row g-2">
+          <div class="col-12"><input class="form-control form-control-sm" name="shipment_id" placeholder="Shipment ID" type="number" required></div>
+          <div class="col-6"><input class="form-control form-control-sm" name="latitude" placeholder="Latitude" type="number" step="0.000001" required></div>
+          <div class="col-6"><input class="form-control form-control-sm" name="longitude" placeholder="Longitude" type="number" step="0.000001" required></div>
+          <div class="col-6"><input class="form-control form-control-sm" name="speed_kmph" placeholder="Speed (km/h)" type="number" step="0.1"></div>
+          <div class="col-12"><button class="btn btn-sm btn-primary w-100" type="submit">Log Position</button></div>
+        </form>
+        <div id="gpsResult" class="small mt-2"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+document.getElementById("gpsForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const payload = Object.fromEntries(fd.entries());
+  const shipmentId = payload.shipment_id;
+  delete payload.shipment_id;
+  const resultBox = document.getElementById("gpsResult");
+  try {
+    await API.json(`/transport/shipments/${shipmentId}/gps`, { method: "POST", body: payload });
+    resultBox.innerHTML = `<span class="text-success">GPS position logged.</span>`;
+    e.target.reset();
+  } catch (err) {
+    resultBox.innerHTML = `<span class="text-danger">${err.message}</span>`;
+  }
+});
+</script>
+{% endblock %}

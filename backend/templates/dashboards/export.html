@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Export Dashboard{% endblock %}
+{% block page_title %}Export Officer Dashboard{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  {% with kpi_id="kpiPendingExports", kpi_label="Pending Exports", kpi_icon="fa-ship", kpi_color="blue" %}{% include "partials/kpi_card.html" %}{% endwith %}
+  {% with kpi_id="kpiPendingCustoms", kpi_label="Pending Customs", kpi_icon="fa-clipboard-check", kpi_color="orange" %}{% include "partials/kpi_card.html" %}{% endwith %}
+  {% with kpi_id="kpiBatches", kpi_label="Total Batches", kpi_icon="fa-boxes-stacked", kpi_color="green" %}{% include "partials/kpi_card.html" %}{% endwith %}
+  {% with kpi_id="kpiUnresolvedAlerts", kpi_label="Open Alerts", kpi_icon="fa-bell", kpi_color="red" %}{% include "partials/kpi_card.html" %}{% endwith %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card chart-card h-100">
+      <div class="card-body">
+        <h6 class="card-title">Exports by Destination Country</h6>
+        <canvas id="countryChart" height="240"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card table-card h-100">
+      <div class="card-body">
+        <h6 class="card-title"><i class="fa-solid fa-file-export"></i> New Export Request</h6>
+        <form id="exportForm" class="row g-2">
+          <div class="col-12"><input class="form-control form-control-sm" name="batch_id" placeholder="Batch ID" type="number" required></div>
+          <div class="col-12"><input class="form-control form-control-sm" name="destination_country" placeholder="Destination Country" required></div>
+          <div class="col-12"><input class="form-control form-control-sm" name="consignee_name" placeholder="Consignee Name"></div>
+          <div class="col-12"><input class="form-control form-control-sm" name="manifest_reference" placeholder="Manifest Reference"></div>
+          <div class="col-12"><button class="btn btn-sm btn-primary w-100" type="submit">Submit Request</button></div>
+        </form>
+        <div id="exportResult" class="small mt-2"></div>
+        <a class="btn btn-sm btn-outline-primary mt-2" href="/api/reports/export/pdf/exports" target="_blank">
+          <i class="fa-solid fa-file-pdf"></i> Export Report (PDF)
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+(async () => {
+  try {
+    const rows = await API.json("/dashboard/export-by-country");
+    renderChart("countryChart", "bar", rows.map(r => r.country), rows.map(r => r.count), PALETTE);
+  } catch (e) { console.error(e); }
+})();
+
+document.getElementById("exportForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const resultBox = document.getElementById("exportResult");
+  try {
+    const rec = await API.json("/export", { method: "POST", body: Object.fromEntries(fd.entries()) });
+    resultBox.innerHTML = `<span class="text-success">Created ${rec.export_code}</span>`;
+    e.target.reset();
+  } catch (err) {
+    resultBox.innerHTML = `<span class="text-danger">${err.message}</span>`;
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,60 @@
+{
+  "title": "Temperature Monitoring",
+  "uid": "chemtrack-temperature",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Temperature (°C) over time",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
+      "datasource": { "type": "frser-sqlite-datasource", "uid": "ChemicalTrackerDB" },
+      "targets": [
+        {
+          "queryText": "SELECT recorded_at as time, value as \"Temperature (C)\", warehouse_id FROM sensor_readings WHERE sensor_type = 'temperature' ORDER BY recorded_at ASC",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 30 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "gauge",
+      "title": "Latest Reading",
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 10 },
+      "datasource": { "type": "frser-sqlite-datasource", "uid": "ChemicalTrackerDB" },
+      "targets": [
+        { "queryText": "SELECT value FROM sensor_readings WHERE sensor_type = 'temperature' ORDER BY recorded_at DESC LIMIT 1", "refId": "A" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "min": -10, "max": 50,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 25 },
+              { "color": "red", "value": 30 }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

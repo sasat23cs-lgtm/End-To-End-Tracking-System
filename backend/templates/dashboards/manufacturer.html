@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Manufacturer Dashboard{% endblock %}
+{% block page_title %}Manufacturer Dashboard{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  {% with kpi_id="kpiChemicals", kpi_label="Registered Chemicals", kpi_icon="fa-vial", kpi_color="blue" %}{% include "partials/kpi_card.html" %}{% endwith %}
+  {% with kpi_id="kpiBatches", kpi_label="Batches Produced", kpi_icon="fa-industry", kpi_color="green" %}{% include "partials/kpi_card.html" %}{% endwith %}
+  {% with kpi_id="kpiUnresolvedAlerts", kpi_label="Open Alerts", kpi_icon="fa-bell", kpi_color="orange" %}{% include "partials/kpi_card.html" %}{% endwith %}
+  {% with kpi_id="kpiCriticalAlerts", kpi_label="Critical Alerts", kpi_icon="fa-triangle-exclamation", kpi_color="red" %}{% include "partials/kpi_card.html" %}{% endwith %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card chart-card h-100">
+      <div class="card-body">
+        <h6 class="card-title">Batch Status Breakdown</h6>
+        <canvas id="batchStatusChart" height="240"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card table-card h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h6 class="card-title mb-0"><i class="fa-solid fa-plus"></i> Quick: New Batch</h6>
+        </div>
+        <form id="quickBatchForm" class="row g-2">
+          <div class="col-12"><input class="form-control form-control-sm" name="chemical_id" placeholder="Chemical ID" type="number" required></div>
+          <div class="col-12"><input class="form-control form-control-sm" name="factory_id" placeholder="Factory ID" type="number" required></div>
+          <div class="col-8"><input class="form-control form-control-sm" name="quantity" placeholder="Quantity" type="number" step="0.01" required></div>
+          <div class="col-4"><input class="form-control form-control-sm" name="unit" placeholder="Unit" value="kg"></div>
+          <div class="col-12"><button class="btn btn-sm btn-primary w-100" type="submit"><i class="fa-solid fa-qrcode"></i> Create Batch + QR</button></div>
+        </form>
+        <div id="quickBatchResult" class="small mt-2"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+document.getElementById("quickBatchForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const payload = Object.fromEntries(fd.entries());
+  const resultBox = document.getElementById("quickBatchResult");
+  try {
+    const batch = await API.json("/batches", { method: "POST", body: payload });
+    resultBox.innerHTML = `<span class="text-success">Created ${batch.batch_code}</span> - go to Batches to view QR.`;
+    e.target.reset();
+  } catch (err) {
+    resultBox.innerHTML = `<span class="text-danger">${err.message}</span>`;
+  }
+});
+</script>
+{% endblock %}

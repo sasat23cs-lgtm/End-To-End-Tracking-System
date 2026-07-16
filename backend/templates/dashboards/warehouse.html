@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Warehouse Dashboard{% endblock %}
+{% block page_title %}Warehouse Dashboard{% endblock %}
+{% block content %}
+<div class="row g-3 mb-3">
+  {% with kpi_id="kpiWarehouses", kpi_label="Warehouses", kpi_icon="fa-warehouse", kpi_color="blue" %}{% include "partials/kpi_card.html" %}{% endwith %}
+  {% with kpi_id="kpiBatches", kpi_label="Batches in System", kpi_icon="fa-boxes-stacked", kpi_color="green" %}{% include "partials/kpi_card.html" %}{% endwith %}
+  {% with kpi_id="kpiUnresolvedAlerts", kpi_label="Open Alerts", kpi_icon="fa-bell", kpi_color="orange" %}{% include "partials/kpi_card.html" %}{% endwith %}
+  {% with kpi_id="kpiCriticalAlerts", kpi_label="Critical (Temp/Gas)", kpi_icon="fa-temperature-high", kpi_color="red" %}{% include "partials/kpi_card.html" %}{% endwith %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card chart-card h-100">
+      <div class="card-body">
+        <h6 class="card-title">Inventory by Warehouse</h6>
+        <canvas id="inventoryChart" height="240"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card table-card h-100">
+      <div class="card-body">
+        <h6 class="card-title"><i class="fa-solid fa-arrow-right-arrow-left"></i> Log Stock Movement</h6>
+        <form id="stockForm" class="row g-2">
+          <div class="col-6"><input class="form-control form-control-sm" name="warehouse_id" placeholder="Warehouse ID" type="number" required></div>
+          <div class="col-6"><input class="form-control form-control-sm" name="batch_id" placeholder="Batch ID" type="number" required></div>
+          <div class="col-6"><input class="form-control form-control-sm" name="quantity" placeholder="Quantity" type="number" step="0.01" required></div>
+          <div class="col-6">
+            <select class="form-select form-select-sm" name="movement_type">
+              <option value="inbound">Inbound</option>
+              <option value="outbound">Outbound</option>
+              <option value="adjustment">Adjustment</option>
+            </select>
+          </div>
+          <div class="col-12"><button class="btn btn-sm btn-primary w-100" type="submit">Record Movement</button></div>
+        </form>
+        <div id="stockResult" class="small mt-2"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+(async () => {
+  try {
+    const inv = await API.json("/dashboard/inventory-by-warehouse");
+    renderChart("inventoryChart", "bar", inv.map(i => i.warehouse), inv.map(i => i.quantity), PALETTE);
+  } catch (e) { console.error(e); }
+})();
+
+document.getElementById("stockForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const payload = Object.fromEntries(fd.entries());
+  const resultBox = document.getElementById("stockResult");
+  try {
+    await API.json("/warehouse/inventory", { method: "POST", body: payload });
+    resultBox.innerHTML = `<span class="text-success">Movement recorded.</span>`;
+    e.target.reset();
+  } catch (err) {
+    resultBox.innerHTML = `<span class="text-danger">${err.message}</span>`;
+  }
+});
+</script>
+{% endblock %}

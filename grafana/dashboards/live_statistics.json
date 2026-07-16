@@ -1,0 +1,57 @@
+{
+  "title": "Live Statistics Overview",
+  "uid": "chemtrack-live-stats",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "stat", "title": "Total Batches",
+      "gridPos": { "h": 5, "w": 4, "x": 0, "y": 0 },
+      "datasource": { "type": "frser-sqlite-datasource", "uid": "ChemicalTrackerDB" },
+      "targets": [{ "queryText": "SELECT COUNT(*) as count FROM chemical_batches", "refId": "A" }]
+    },
+    {
+      "id": 2, "type": "stat", "title": "Active Shipments",
+      "gridPos": { "h": 5, "w": 4, "x": 4, "y": 0 },
+      "datasource": { "type": "frser-sqlite-datasource", "uid": "ChemicalTrackerDB" },
+      "targets": [{ "queryText": "SELECT COUNT(*) as count FROM shipments WHERE status IN ('scheduled','picked_up','in_transit')", "refId": "A" }]
+    },
+    {
+      "id": 3, "type": "stat", "title": "Pending Customs",
+      "gridPos": { "h": 5, "w": 4, "x": 8, "y": 0 },
+      "datasource": { "type": "frser-sqlite-datasource", "uid": "ChemicalTrackerDB" },
+      "targets": [{ "queryText": "SELECT COUNT(*) as count FROM customs_reports WHERE status = 'pending'", "refId": "A" }]
+    },
+    {
+      "id": 4, "type": "stat", "title": "Pending Exports",
+      "gridPos": { "h": 5, "w": 4, "x": 12, "y": 0 },
+      "datasource": { "type": "frser-sqlite-datasource", "uid": "ChemicalTrackerDB" },
+      "targets": [{ "queryText": "SELECT COUNT(*) as count FROM export_records WHERE status IN ('requested','approved')", "refId": "A" }]
+    },
+    {
+      "id": 5, "type": "stat", "title": "Unresolved Alerts",
+      "gridPos": { "h": 5, "w": 4, "x": 16, "y": 0 },
+      "datasource": { "type": "frser-sqlite-datasource", "uid": "ChemicalTrackerDB" },
+      "targets": [{ "queryText": "SELECT COUNT(*) as count FROM alerts WHERE is_resolved = 0", "refId": "A" }]
+    },
+    {
+      "id": 6, "type": "stat", "title": "Warehouses",
+      "gridPos": { "h": 5, "w": 4, "x": 20, "y": 0 },
+      "datasource": { "type": "frser-sqlite-datasource", "uid": "ChemicalTrackerDB" },
+      "targets": [{ "queryText": "SELECT COUNT(*) as count FROM warehouses", "refId": "A" }]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Sensor Readings (all types, last 6h)",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 5 },
+      "datasource": { "type": "frser-sqlite-datasource", "uid": "ChemicalTrackerDB" },
+      "targets": [
+        { "queryText": "SELECT recorded_at as time, value, sensor_type FROM sensor_readings WHERE recorded_at >= datetime('now','-6 hours') ORDER BY recorded_at ASC", "refId": "A" }
+      ]
+    }
+  ]
+}

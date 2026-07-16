@@ -1,0 +1,60 @@
+{
+  "title": "Humidity Monitoring",
+  "uid": "chemtrack-humidity",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Humidity (%) over time",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
+      "datasource": { "type": "frser-sqlite-datasource", "uid": "ChemicalTrackerDB" },
+      "targets": [
+        {
+          "queryText": "SELECT recorded_at as time, value as \"Humidity (%)\", warehouse_id FROM sensor_readings WHERE sensor_type = 'humidity' ORDER BY recorded_at ASC",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 65 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "gauge",
+      "title": "Latest Reading",
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 10 },
+      "datasource": { "type": "frser-sqlite-datasource", "uid": "ChemicalTrackerDB" },
+      "targets": [
+        { "queryText": "SELECT value FROM sensor_readings WHERE sensor_type = 'humidity' ORDER BY recorded_at DESC LIMIT 1", "refId": "A" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0, "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 55 },
+              { "color": "red", "value": 65 }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Track &amp; Trace{% endblock %}
+{% block page_title %}Track &amp; Trace{% endblock %}
+{% block content %}
+<div class="card table-card mb-3">
+  <div class="card-body">
+    <h6 class="card-title"><i class="fa-solid fa-magnifying-glass"></i> Look up a Batch</h6>
+    <form id="trackForm" class="row g-2">
+      <div class="col-md-8"><input class="form-control" id="batchCode" placeholder="Enter batch code, e.g. BATCH-AB12CD34EF" required></div>
+      <div class="col-md-4"><button class="btn btn-primary w-100" type="submit"><i class="fa-solid fa-route"></i> Trace</button></div>
+    </form>
+  </div>
+</div>
+
+<div id="traceResult" class="d-none">
+  <div class="card table-card mb-3">
+    <div class="card-body">
+      <h6 class="card-title">Batch Details</h6>
+      <div id="batchDetails" class="row"></div>
+    </div>
+  </div>
+
+  <div class="card table-card">
+    <div class="card-body">
+      <h6 class="card-title"><i class="fa-solid fa-timeline"></i> Traceability Timeline</h6>
+      <ul class="list-group" id="timelineList"></ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+document.getElementById("trackForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const code = document.getElementById("batchCode").value.trim();
+  try {
+    const data = await API.json(`/batches/track/${encodeURIComponent(code)}`);
+    document.getElementById("traceResult").classList.remove("d-none");
+
+    document.getElementById("batchDetails").innerHTML = `
+      <div class="col-md-3"><strong>Chemical:</strong> ${data.chemical || "-"}</div>
+      <div class="col-md-3"><strong>Factory:</strong> ${data.factory || "-"}</div>
+      <div class="col-md-3"><strong>Quantity:</strong> ${data.quantity} ${data.unit}</div>
+      <div class="col-md-3"><strong>Status:</strong> <span class="badge text-bg-secondary">${data.status}</span></div>
+    `;
+
+    const events = [];
+    events.push({ label: "Batch produced", time: data.produced_at });
+    (data.inventory_history || []).forEach(i =>
+      events.push({ label: `Stock ${i.movement_type} @ ${i.warehouse} (${i.quantity})`, time: i.recorded_at }));
+    (data.shipments || []).forEach(s =>
+      events.push({ label: `Shipment ${s.tracking_code}: ${s.origin} → ${s.destination} (${s.status})`, time: s.dispatched_at || s.status }));
+    (data.export_records || []).forEach(x =>
+      events.push({ label: `Export ${x.export_code} to ${x.destination_country} (${x.status})`, time: x.requested_at }));
+
+    events.sort((a, b) => new Date(a.time || 0) - new Date(b.time || 0));
+    document.getElementById("timelineList").innerHTML = events.map(ev => `
+      <li class="list-group-item">
+        <i class="fa-solid fa-circle-dot text-primary me-2"></i>${ev.label}
+        <span class="text-secondary float-end">${ev.time ? new Date(ev.time).toLocaleString() : ""}</span>
+      </li>`).join("");
+  } catch (err) {
+    alert(err.message);
+  }
+});
+
+// Support ?code= in URL (linked from Batches page)
+const params = new URLSearchParams(window.location.search);
+if (params.get("code")) {
+  document.getElementById("batchCode").value = params.get("code");
+  document.getElementById("trackForm").dispatchEvent(new Event("submit"));
+}
+</script>
+{% endblock %}

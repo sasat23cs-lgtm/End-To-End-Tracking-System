@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Login - Dual-Use Chemical Tracker{% endblock %}
+{% block guest_content %}
+<div class="login-wrapper">
+  <div class="login-card card shadow-lg">
+    <div class="card-body p-4">
+      <div class="text-center mb-4">
+        <i class="fa-solid fa-flask-vial fa-2x text-primary"></i>
+        <h4 class="mt-2 mb-0">Dual-Use Chemical Tracker</h4>
+        <small class="text-secondary">End-to-End Traceability System &middot; SIH 2024</small>
+      </div>
+
+      <div id="loginAlert" class="alert alert-danger d-none" role="alert"></div>
+
+      <form id="loginForm">
+        <div class="mb-3">
+          <label class="form-label">Username or Email</label>
+          <input type="text" class="form-control" id="identifier" required autocomplete="username">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Password</label>
+          <input type="password" class="form-control" id="password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary w-100">
+          <i class="fa-solid fa-right-to-bracket"></i> Sign In
+        </button>
+      </form>
+
+      <hr>
+      <p class="small text-secondary mb-0">
+        Demo accounts (password <code>ChangeMe@123</code> after running <code>seed.py</code>):<br>
+        admin &middot; manufacturer1 &middot; warehouse1 &middot; transport1 &middot; customs1 &middot; export1
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const identifier = document.getElementById("identifier").value;
+  const password = document.getElementById("password").value;
+  const alertBox = document.getElementById("loginAlert");
+  alertBox.classList.add("d-none");
+
+  try {
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ username: identifier, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      alertBox.textContent = data.error || "Login failed";
+      alertBox.classList.remove("d-none");
+      return;
+    }
+    localStorage.setItem("access_token", data.access_token);
+    window.location.href = "/dashboard";
+  } catch (err) {
+    alertBox.textContent = "Network error - is the backend running?";
+    alertBox.classList.remove("d-none");
+  }
+});
+</script>
+{% endblock %}

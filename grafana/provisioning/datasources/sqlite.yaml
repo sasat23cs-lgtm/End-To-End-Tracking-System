@@ -1,0 +1,21 @@
+# Grafana datasource provisioning for the Chemical Tracker's SQLite DB.
+#
+# Grafana's core install does not ship a SQLite plugin, so this uses the
+# community "frser-sqlite-datasource" plugin. Install it first:
+#
+#   grafana-cli plugins install frser-sqlite-datasource
+#
+# Then drop this file into Grafana's provisioning/datasources/ folder
+# (or point GF_PATHS_PROVISIONING at this repo's grafana/provisioning/
+# folder) and restart Grafana.
+
+apiVersion: 1
+
+datasources:
+  - name: ChemicalTrackerDB
+    type: frser-sqlite-datasource
+    access: proxy
+    isDefault: true
+    jsonData:
+      path: /absolute/path/to/End-To-End-Tracking-System/instance/tracker.db
+    editable: true

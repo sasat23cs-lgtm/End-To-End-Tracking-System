@@ -1,0 +1,47 @@
+{
+  "title": "Inventory Analytics",
+  "uid": "chemtrack-inventory",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-30d", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "barchart",
+      "title": "Total Quantity by Warehouse",
+      "gridPos": { "h": 10, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "frser-sqlite-datasource", "uid": "ChemicalTrackerDB" },
+      "targets": [
+        {
+          "queryText": "SELECT w.name as warehouse, COALESCE(SUM(i.quantity),0) as quantity FROM warehouses w LEFT JOIN inventory i ON i.warehouse_id = w.id GROUP BY w.id",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Recent Stock Movements",
+      "gridPos": { "h": 10, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "frser-sqlite-datasource", "uid": "ChemicalTrackerDB" },
+      "targets": [
+        {
+          "queryText": "SELECT recorded_at, movement_type, quantity, batch_id, warehouse_id FROM inventory ORDER BY recorded_at DESC LIMIT 50",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "piechart",
+      "title": "Batch Status Distribution",
+      "gridPos": { "h": 10, "w": 12, "x": 0, "y": 10 },
+      "datasource": { "type": "frser-sqlite-datasource", "uid": "ChemicalTrackerDB" },
+      "targets": [
+        { "queryText": "SELECT status, COUNT(*) as count FROM chemical_batches GROUP BY status", "refId": "A" }
+      ]
+    }
+  ]
+}

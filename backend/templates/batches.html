@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Batches{% endblock %}
+{% block page_title %}Chemical Batches{% endblock %}
+{% block content %}
+<div class="card table-card">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h6 class="card-title mb-0"><i class="fa-solid fa-boxes-stacked"></i> All Batches</h6>
+      <div>
+        <select class="form-select form-select-sm d-inline-block w-auto" id="statusFilter">
+          <option value="">All statuses</option>
+          <option value="created">Created</option>
+          <option value="in_production">In Production</option>
+          <option value="in_warehouse">In Warehouse</option>
+          <option value="in_transit">In Transit</option>
+          <option value="at_customs">At Customs</option>
+          <option value="exported">Exported</option>
+          <option value="delivered">Delivered</option>
+        </select>
+        <a class="btn btn-sm btn-outline-primary" href="/api/reports/export/excel/batches" target="_blank">
+          <i class="fa-solid fa-file-excel"></i> Excel
+        </a>
+        <a class="btn btn-sm btn-outline-danger" href="/api/reports/export/pdf/batches" target="_blank">
+          <i class="fa-solid fa-file-pdf"></i> PDF
+        </a>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm align-middle" id="batchTable">
+        <thead>
+          <tr><th>Batch Code</th><th>Chemical</th><th>Factory</th><th>Qty</th><th>Status</th><th>QR</th></tr>
+        </thead>
+        <tbody><tr><td colspan="6" class="text-secondary">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="qrModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h6 class="modal-title">Batch QR Code</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body text-center"><img id="qrImage" class="img-fluid" alt="QR code"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+async function loadBatches() {
+  const tbody = document.querySelector("#batchTable tbody");
+  const status = document.getElementById("statusFilter").value;
+  const qs = status ? `?status=${status}` : "";
+  try {
+    const batches = await API.json(`/batches${qs}`);
+    tbody.innerHTML = batches.map(b => `
+      <tr>
+        <td><a href="/track?code=${b.batch_code}">${b.batch_code}</a></td>
+        <td>${b.chemical || "-"}</td>
+        <td>${b.factory || "-"}</td>
+        <td>${b.quantity} ${b.unit}</td>
+        <td><span class="badge text-bg-secondary">${b.status}</span></td>
+        <td>${b.qr_code_path ? `<button class="btn btn-sm btn-outline-secondary" onclick="showQr('${b.qr_code_path}')"><i class="fa-solid fa-qrcode"></i></button>` : "-"}</td>
+      </tr>`).join("") || `<tr><td colspan="6" class="text-secondary">No batches found.</td></tr>`;
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="6" class="text-danger">${e.message}</td></tr>`;
+  }
+}
+function showQr(path) {
+  document.getElementById("qrImage").src = "/static/" + path;
+  new bootstrap.Modal(document.getElementById("qrModal")).show();
+}
+document.getElementById("statusFilter").addEventListener("change", loadBatches);
+loadBatches();
+</script>
+{% endblock %}

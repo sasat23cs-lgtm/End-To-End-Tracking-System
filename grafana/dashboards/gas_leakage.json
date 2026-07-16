@@ -1,0 +1,60 @@
+{
+  "title": "Gas Leakage Monitoring",
+  "uid": "chemtrack-gas-leakage",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Gas Leakage (ppm) over time",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 0 },
+      "datasource": { "type": "frser-sqlite-datasource", "uid": "ChemicalTrackerDB" },
+      "targets": [
+        {
+          "queryText": "SELECT recorded_at as time, value as \"Gas (ppm)\", warehouse_id FROM sensor_readings WHERE sensor_type = 'gas_leakage' ORDER BY recorded_at ASC",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ppm",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 50 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Leak Events (last 24h)",
+      "gridPos": { "h": 8, "w": 6, "x": 0, "y": 10 },
+      "datasource": { "type": "frser-sqlite-datasource", "uid": "ChemicalTrackerDB" },
+      "targets": [
+        {
+          "queryText": "SELECT COUNT(*) as leak_events FROM sensor_readings WHERE sensor_type = 'gas_leakage' AND value > 50 AND recorded_at >= datetime('now', '-1 day')",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

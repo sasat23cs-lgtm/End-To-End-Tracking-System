@@ -1,0 +1,47 @@
+{
+  "title": "Shipment Status",
+  "uid": "chemtrack-shipments",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "15s",
+  "time": { "from": "now-7d", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "piechart",
+      "title": "Shipments by Status",
+      "gridPos": { "h": 10, "w": 12, "x": 0, "y": 0 },
+      "datasource": { "type": "frser-sqlite-datasource", "uid": "ChemicalTrackerDB" },
+      "targets": [
+        { "queryText": "SELECT status, COUNT(*) as count FROM shipments GROUP BY status", "refId": "A" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Active Shipments",
+      "gridPos": { "h": 10, "w": 12, "x": 12, "y": 0 },
+      "datasource": { "type": "frser-sqlite-datasource", "uid": "ChemicalTrackerDB" },
+      "targets": [
+        {
+          "queryText": "SELECT tracking_code, origin, destination, status, dispatched_at FROM shipments WHERE status IN ('scheduled','picked_up','in_transit') ORDER BY created_at DESC",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "geomap",
+      "title": "Latest GPS Positions",
+      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 10 },
+      "datasource": { "type": "frser-sqlite-datasource", "uid": "ChemicalTrackerDB" },
+      "targets": [
+        {
+          "queryText": "SELECT g.latitude, g.longitude, s.tracking_code FROM gps_logs g JOIN shipments s ON s.id = g.shipment_id WHERE g.recorded_at = (SELECT MAX(recorded_at) FROM gps_logs g2 WHERE g2.shipment_id = g.shipment_id)",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}
